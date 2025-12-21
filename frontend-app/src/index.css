@@ -1,0 +1,16 @@
+:root { font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif; }
+body { margin: 0; background-color: #f0f2f5; display: flex; justify-content: center; }
+#root { width: 100%; }
+
+.navbar { background: #007bff; padding: 1rem; display: flex; justify-content: center; gap: 20px; }
+.navbar a { color: white; text-decoration: none; font-weight: bold; }
+
+.container { max-width: 400px; margin: 50px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+h2 { text-align: center; color: #333; margin-bottom: 20px; }
+
+input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+button:hover { background: #0056b3; }
+
+.error { color: #dc3545; background: #f8d7da; padding: 10px; border-radius: 4px; text-align: center; margin-bottom: 10px; }
+.success { color: #28a745; background: #d4edda; padding: 10px; border-radius: 4px; text-align: center; margin-bottom: 10px; }

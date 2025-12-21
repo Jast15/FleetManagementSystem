@@ -1,0 +1,16 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: fleet-service
+  datasource:
+    # При запуске локально (для тестов)
+    url: jdbc:postgresql://localhost:5432/fleet_db
+    username: postgres
+    password: 128564
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

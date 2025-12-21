@@ -1,0 +1,107 @@
+version: '4.54.0'
+
+services:
+  # Наш главный сервер базы данных
+  postgres:
+    image: postgres:17-alpine
+    container_name: fleet_postgres
+    ports:
+      - "5432:5432"  # Пробрасываем порт наружу, чтобы ты мог подключиться из VS Code
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=128564
+      # По умолчанию подключимся к служебной базе postgres, остальные создадим скриптом
+      - POSTGRES_DB=postgres
+    volumes:
+      # 1. Сохраняем данные, чтобы они не исчезли при перезапуске контейнера
+      - postgres_data:/var/lib/postgresql/data
+      # 2. Прокидываем наш скрипт инициализации. Postgres сам запустит всё, что лежит в этой папке.
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - fleet-network
+    restart: always
+
+  auth-service:
+    build:
+      context: ./auth-service # Ищет Dockerfile в этой папке
+      dockerfile: Dockerfile
+    image: auth-service-image
+    container_name: auth_service
+    ports:
+      - "8081:8081" # Прокидываем порт наружу
+    environment:
+      # Важно: Java-сервисы должны подключаться к postgres по его имени в сети Docker
+      # А не по localhost
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/auth_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=128564
+    depends_on:
+      - postgres # Ждем, пока база данных запустится
+    networks:
+      - fleet-network
+    restart: on-failure
+
+# СЕРВИС АВТОПАРКА
+  fleet-service:
+    build:
+      context: ./fleet-service
+      dockerfile: Dockerfile
+    container_name: fleet_service
+    ports:
+      - "8082:8082"
+    environment:
+      # Подключение к своей базе fleet_db
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/fleet_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=128564
+    depends_on:
+      - postgres
+    networks:
+      - fleet-network
+    restart: on-failure
+
+# НОВЫЙ СЕРВИС: Maintenance Service
+  maintenance-service:
+    build:
+      context: ./maintenance-service
+      dockerfile: Dockerfile
+    image: maintenance-service-image
+    container_name: maintenance_service
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/maintenance_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=128564
+    depends_on:
+      - postgres
+    networks:
+      - fleet-network
+    restart: on-failure
+
+  location-service:
+    build:
+      context: ./location-service
+      dockerfile: Dockerfile
+    image: location-service-image
+    container_name: location_service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/location_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=128564
+    depends_on:
+      - postgres
+    networks:
+      - fleet-network
+    restart: on-failure
+
+# Объявляем сеть, чтобы в будущем все микросервисы видели друг друга
+networks:
+  fleet-network:
+    driver: bridge
+
+# Объявляем хранилище
+volumes:
+  postgres_data:
